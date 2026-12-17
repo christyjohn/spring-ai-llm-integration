@@ -1,17 +1,58 @@
 spring:
   application:
     name: spring-ai-workshop-dan-vega
+  threads:
+    virtual:
+      enabled: true
 
   ai:
+    # Explicitly pick Ollama so Spring AI doesn't complain about multiple ChatModel beans
+    # Switch 'chat' to 'openai' whenever you want to use Gemini 2.5 Flash free tier instead
+    model:
+      chat: ollama
+      embedding: ollama
+
+    # 1. Local Ollama (100% free, unlimited, runs on your Windows 10 / 16GB machine)
     ollama:
       base-url: http://localhost:11434
       chat:
         options:
           model: qwen2.5-coder:3b
-          temperature: 0.1
+          temperature: 0.7
       embedding:
         options:
           model: nomic-embed-text
 
-server:
-  port: 8080
+    # 2. Optional Free-Tier Cloud LLM (Google AI Studio OpenAI-compatible endpoint)
+    # Only used if you set spring.ai.model.chat: openai above
+    #openai:
+      #base-url: https://generativelanguage.googleapis.com/v1beta/openai
+      #api-key: ${GEMINI_API_KEY}
+      #chat:
+        #options:
+          #model: gemini-2.5-flash
+          #temperature: 0.7
+
+logging:
+  level:
+    dev.danvega.workshop: DEBUG
+    # SimpleLoggerAdvisor logs at DEBUG (see /advisor/logging)
+    org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor: DEBUG
+
+# Model router demo (router package) adapted to your local/free models
+router:
+  fallback: qwen2.5-coder:3b
+  confidence-threshold: 0.65
+  models:
+    - id: qwen2.5-coder:3b
+      name: Qwen 2.5 Coder 3B (Local Economy)
+      tier: economy
+      description: Simple factual questions, classification, extraction, short summaries, and straightforward rewrites.
+    - id: qwen2.5-coder:7b
+      name: Qwen 2.5 Coder 7B (Local Balanced)
+      tier: balanced
+      description: Everyday coding, debugging with clear scope, nuanced writing, and analysis.
+    - id: gemini-2.5-flash
+      name: Gemini 2.5 Flash (Free Tier)
+      tier: premium
+      description: Difficult multi-step reasoning, subtle bugs, mathematical analysis, and complex design tradeoffs.
